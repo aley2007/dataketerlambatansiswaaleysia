@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIKAS - SMAN 1 TARAKAN</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #003366; /* Biru */
+            --danger: #cc0000;  /* Merah */
+            --dark: #1a1a1a;    /* Hitam */
+            --light: #ffffff;
+        }
+
+        body { font-family: 'Arial', sans-serif; background: #f0f2f5; margin: 0; color: var(--dark); }
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; border-bottom: 6px solid var(--danger); }
+        
+        .main-container { width: 95%; max-width: 1300px; margin: 20px auto; display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2, h3 { color: var(--primary); border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+
+        /* Form Styling */
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 0.9rem; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        input:focus { border-color: var(--primary); outline: none; }
+
+        .btn-group { margin-top: 20px; }
+        button { cursor: pointer; border: none; border-radius: 6px; padding: 12px; transition: 0.3s; font-weight: bold; }
+        .btn-save { background: var(--primary); color: white; width: 100%; }
+        .btn-save:hover { background: var(--dark); }
+
+        /* Table & Controls */
+        .toolbar { display: flex; gap: 10px; margin-bottom: 15px; }
+        .toolbar input { flex: 2; }
+        .toolbar input[type="date"] { flex: 1; }
+
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        table th { background: var(--dark); color: white; padding: 12px; text-align: left; }
+        table td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+        table tr:hover { background: #f9f9f9; }
+
+        .badge-count { background: var(--danger); color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; }
+        
+        .action-btn { padding: 5px 10px; font-size: 0.75rem; margin-right: 2px; }
+        .btn-edit { background: #ffc107; color: black; }
+        .btn-delete { background: var(--danger); color: white; }
+
+        .rekap-container { margin-top: 20px; background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 5px solid var(--danger); }
+
+        @media (max-width: 1000px) { .main-container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 style="margin:0;">SMA NEGERI 1 TARAKAN</h1>
+    <p style="margin:5px 0 0;">Layanan Administrasi Keterlambatan Siswa</p>
+</header>
+
+<div class="main-container">
+    <aside class="card">
+        <h3>Input Keterlambatan</h3>
+        <form id="formSiswa">
+            <input type="hidden" id="editIndex" value="-1">
+            
+            <label>Nama Lengkap Siswa</label>
+            <input type="text" id="nama" required placeholder="Contoh: Andi Wijaya">
+
+            <label>Tingkat Kelas</label>
+            <select id="tingkat" onchange="toggleJurusan()" required>
+                <option value="">-- Pilih Tingkat --</option>
+                <option value="X">Kelas X</option>
+                <option value="XI">Kelas XI</option>
+                <option value="XII">Kelas XII</option>
+            </select>
+
+            <div id="divKelasX" style="display:none;">
+                <label>Pilih Ruang (A-L)</label>
+                <select id="ruangX">
+                    <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                    <option value="D">D</option><option value="E">E</option><option value="F">F</option>
+                    <option value="G">G</option><option value="H">H</option><option value="I">I</option>
+                    <option value="J">J</option><option value="K">K</option><option value="L">L</option>
+                </select>
+            </div>
+
+            <div id="divJurusan" style="display:none;">
+                <label>Jurusan & No. Urut</label>
+                <div style="display:flex; gap:5px;">
+                    <select id="jurusan">
+                        <option value="Kesehatan">Kesehatan</option>
+                        <option value="Sains">Sains</option>
+                        <option value="Teknik">Teknik</option>
+                        <option value="Entrepreneur">Entrepreneur</option>
+                        <option value="Sosial">Sosial</option>
+                        <option value="Seni & Bahasa">Seni & Bahasa</option>
+                    </select>
+                    <select id="noUrut">
+                        <option value="1">1</option><option value="2">2</option>
+                        <option value="3">3</option><option value="4">4</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <div style="flex:1">
+                    <label>Tanggal</label>
+                    <input type="date" id="tanggal" required>
+                </div>
+                <div style="flex:1">
+                    <label>Jam</label>
+                    <input type="time" id="jam" required>
+                </div>
+            </div>
+
+            <label>No. Telp Orang Tua</label>
+            <input type="tel" id="telp" placeholder="08xxxxxxxxxx" required>
+
+            <label>Alasan Keterlambatan</label>
+            <textarea id="alasan" rows="2" placeholder="Sebutkan alasan..."></textarea>
+
+            <label>Hukuman yang Diberikan</label>
+            <select id="hukuman" required>
+                <option value="Memungut Sampah">Memungut Sampah</option>
+                <option value="Membersihkan Halaman">Membersihkan Halaman</option>
+                <option value="Lari Lapangan (2 Kali)">Lari Lapangan (2 Kali)</option>
+                <option value="Lari Lapangan (4 Kali)">Lari Lapangan (4 Kali)</option>
+                <option value="Lari Lapangan (6 Kali)">Lari Lapangan (6 Kali)</option>
+                <option value="Berjemur di Lapangan">Berjemur di Lapangan</option>
+            </select>
+
+            <div class="btn-group">
+                <button type="submit" class="btn-save" id="btnSubmit">SIMPAN DATA</button>
+            </div>
+        </form>
+
+        <div class="rekap-container">
+            <h4>Ringkasan Pelanggar</h4>
+            <div id="listRekap"></div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="card" style="margin-bottom: 20px;">
+            <h3>Grafik Tren Keterlambatan</h3>
+            <div style="height: 250px;">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Daftar Administrasi Keterlambatan</h3>
+            <div class="toolbar">
+                <input type="text" id="search" placeholder="Cari nama siswa..." onkeyup="loadData()">
+                <input type="date" id="filterTgl" onchange="loadData()">
+                <button onclick="resetFilter()" style="background:#666; color:white;">Reset</button>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table id="tabelData">
+                    <thead>
+                        <tr>
+                            <th>Tgl & Jam</th>
+                            <th>Nama Siswa</th>
+                            <th>Kelas</th>
+                            <th>Hukuman</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    let storageKey = "sman1tarakan_data";
+    let chartInstance = null;
+
+    // Fungsi mengatur tampilan input kelas berdasarkan pilihan tingkat
+    function toggleJurusan() {
+        const tingkat = document.getElementById('tingkat').value;
+        document.getElementById('divKelasX').style.display = (tingkat === 'X') ? 'block' : 'none';
+        document.getElementById('divJurusan').style.display = (tingkat === 'XI' || tingkat === 'XII') ? 'block' : 'none';
+    }
+
+    // Fungsi menyimpan dan memperbarui data
+    document.getElementById('formSiswa').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        let data = JSON.parse(localStorage.getItem(storageKey)) || [];
+        const index = document.getElementById('editIndex').value;
+        
+        const tingkat = document.getElementById('tingkat').value;
+        let kelasLengkap = tingkat;
+        
+        if(tingkat === 'X') {
+            kelasLengkap += "-" + document.getElementById('ruangX').value;
+        } else {
+            kelasLengkap += ` ${document.getElementById('jurusan').value} ${document.getElementById('noUrut').value}`;
+        }
+
+        const obj = {
+            nama: document.getElementById('nama').value.toUpperCase(),
+            kelas: kelasLengkap,
+            tanggal: document.getElementById('tanggal').value,
+            jam: document.getElementById('jam').value,
+            telp: document.getElementById('telp').value,
+            alasan: document.getElementById('alasan').value,
+            hukuman: document.getElementById('hukuman').value
+        };
+
+        if(index === "-1") {
+            data.push(obj);
+        } else {
+            data[index] = obj;
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('btnSubmit').innerText = "SIMPAN DATA";
+        }
+
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        this.reset();
+        toggleJurusan();
+        loadData();
+    });
+
+    // Fungsi memuat data ke tabel
+    function loadData() {
+        const data = JSON.parse(localStorage.getItem(storageKey)) || [];
+        const tbody = document.getElementById('tbody');
+        const search = document.getElementById('search').value.toLowerCase();
+        const filterDate = document.getElementById('filterTgl').value;
+        
+        tbody.innerHTML = "";
+        
+        data.forEach((item, index) => {
+            if(item.nama.toLowerCase().includes(search) && (filterDate === "" || item.tanggal === filterDate)) {
+                let row = `<tr>
+                    <td>${item.tanggal}<br><small>${item.jam} WITA</small></td>
+                    <td><strong>${item.nama}</strong><br><small>Telp: ${item.telp}</small></td>
+                    <td>${item.kelas}</td>
+                    <td>${item.hukuman}</td>
+                    <td>
+                        <button class="action-btn btn-edit" onclick="editData(${index})">Edit</button>
+                        <button class="action-btn btn-delete" onclick="deleteData(${index})">Hapus</button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            }
+        });
+
+        updateRekap(data);
+        updateChart(data);
+    }
+
+    function deleteData(index) {
+        if(confirm("Hapus data keterlambatan ini?")) {
+            let data = JSON.parse(localStorage.getItem(storageKey));
+            data.splice(index, 1);
+            localStorage.setItem(storageKey, JSON.stringify(data));
+            loadData();
+        }
+    }
+
+    function editData(index) {
+        const data = JSON.parse(localStorage.getItem(storageKey))[index];
+        document.getElementById('nama').value = data.nama;
+        document.getElementById('tanggal').value = data.tanggal;
+        document.getElementById('jam').value = data.jam;
+        document.getElementById('telp').value = data.telp;
+        document.getElementById('alasan').value = data.alasan;
+        document.getElementById('hukuman').value = data.hukuman;
+        document.getElementById('editIndex').value = index;
+        document.getElementById('btnSubmit').innerText = "UPDATE DATA";
+        window.scrollTo(0,0);
+    }
+
+    function updateRekap(data) {
+        const rekap = {};
+        data.forEach(item => {
+            rekap[item.nama] = (rekap[item.nama] || 0) + 1;
+        });
+
+        const listRekap = document.getElementById('listRekap');
+        listRekap.innerHTML = "";
+        for(let nama in rekap) {
+            listRekap.innerHTML += `<div style="margin-bottom:5px; font-size:0.85rem;">
+                ${nama} : <span class="badge-count">${rekap[nama]} Kali</span>
+            </div>`;
+        }
+    }
+
+    function updateChart(data) {
+        const ctx = document.getElementById('lineChart').getContext('2d');
+        const counts = {};
+        
+        // Urutkan data berdasarkan tanggal
+        const sortedData = [...data].sort((a,b) => new Date(a.tanggal) - new Date(b.tanggal));
+        
+        sortedData.forEach(item => {
+            counts[item.tanggal] = (counts[item.tanggal] || 0) + 1;
+        });
+
+        const labels = Object.keys(counts);
+        const values = Object.values(counts);
+
+        if(chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Jumlah Keterlambatan',
+                    data: values,
+                    borderColor: '#cc0000',
+                    backgroundColor: 'rgba(0, 51, 102, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+
+    function resetFilter() {
+        document.getElementById('search').value = "";
+        document.getElementById('filterTgl').value = "";
+        loadData();
+    }
+
+    // Jalankan saat pertama kali dibuka
+    window.onload = loadData;
+</script>
+
+</body>
+</html>
